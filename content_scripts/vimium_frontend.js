@@ -444,6 +444,7 @@ async function checkIfEnabledForUrl() {
   // This browser info is used by other content scripts, but can only be determinted by the
   // background page.
   Utils._isFirefox = response.isFirefox;
+  Utils._isSafari = response.isSafari;
   Utils._firefoxVersion = response.firefoxVersion;
   Utils._browserInfoLoaded = true;
   // This is the first time we learn what this frame's ID is.

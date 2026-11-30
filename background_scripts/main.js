@@ -1,3 +1,4 @@
+import "./safari_compat.js";
 import "../lib/utils.js";
 import "../lib/settings.js";
 import "../lib/url_utils.js";
@@ -718,6 +719,7 @@ const sendRequestHandlers = {
 
     const response = Object.assign({
       isFirefox: bgUtils.isFirefox(),
+      isSafari: bgUtils.isSafari(),
       firefoxVersion: await bgUtils.getFirefoxVersion(),
       frameId: sender.frameId,
     }, enabledState);
@@ -728,6 +730,7 @@ const sendRequestHandlers = {
   async getBrowserInfo() {
     return {
       isFirefox: bgUtils.isFirefox(),
+      isSafari: bgUtils.isSafari(),
       firefoxVersion: await bgUtils.getFirefoxVersion(),
     };
   },
