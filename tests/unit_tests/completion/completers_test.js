@@ -348,13 +348,16 @@ context("multi completer", () => {
       filter: () => [
         make("http://example.com", 1),
         make("http://example.com", 0.9), // duplicate
-        make("http://other.com", 0.8),
+        make("http://other.com/Video?id=AbC", 0.8),
+        make("http://other.com/Video?id=abc", 0.7), // A distinct resource.
       ],
     };
     const results = await filterCompleter(new completers.Multi([fakeCompleter]), ["example"]);
-    assert.equal(2, results.length);
-    assert.equal("http://example.com", results[0].url);
-    assert.equal("http://other.com", results[1].url);
+    assert.equal([
+      "http://example.com",
+      "http://other.com/Video?id=AbC",
+      "http://other.com/Video?id=abc",
+    ], results.map((s) => s.url));
   });
 });
 
@@ -460,6 +463,12 @@ context("SearchEngineCompleter", () => {
 });
 
 context("suggestions", () => {
+  should("preserve case in the displayed URL", () => {
+    const url = "https://example.com/Watch?v=zG805GbNWN4#Intro";
+    const suggestion = new completers.Suggestion({ url, queryTerms: [] });
+    assert.isTrue(suggestion.generateHtml().includes("example.com/Watch?v=zG805GbNWN4#Intro"));
+  });
+
   setup(() => {
     stub(chrome.runtime, "getURL", returns("https://test/"));
   });

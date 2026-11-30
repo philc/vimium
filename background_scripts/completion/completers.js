@@ -227,8 +227,9 @@ export class Suggestion {
     if (this.shortUrl != null) {
       return this.shortUrl;
     }
-    // We get easier-to-read shortened URLs if we URI-decode them.
-    let url = (Utils.decodeURIByParts(this.url) || this.url).toLowerCase();
+    // Scheme and host are case-insensitive, but paths, queries and fragments can identify
+    // different resources by case. Browser-provided URLs already normalize the scheme and host.
+    let url = Utils.decodeURIByParts(this.url) || this.url;
     for (const [filter, replacements] of Suggestion.stripPatterns) {
       if (new RegExp(filter).test(url)) {
         for (const replace of replacements) {
