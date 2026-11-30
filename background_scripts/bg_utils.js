@@ -10,6 +10,10 @@ export function isFirefox() {
   return globalThis.browser?.runtime.getURL("").startsWith("moz") ?? false;
 }
 
+export function isSafari() {
+  return chrome.runtime.getURL("").startsWith("safari-web-extension:");
+}
+
 export async function getFirefoxVersion() {
   return isFirefox() ? (await browser.runtime.getBrowserInfo()).version : null;
 }

@@ -74,6 +74,17 @@ function createFirefoxManifest(manifest) {
   return manifest;
 }
 
+function createSafariManifest(manifest) {
+  manifest = structuredClone(manifest);
+  const unsupportedPermissions = ["favicon", "search", "sessions"];
+  manifest.permissions = manifest.permissions.filter((p) => !unsupportedPermissions.includes(p));
+  delete manifest.background.scripts;
+  delete manifest.browser_specific_settings;
+  delete manifest.minimum_chrome_version;
+  delete manifest.action.default_area;
+  return manifest;
+}
+
 async function parseManifestFile() {
   // Chrome's manifest.json supports JavaScript comment syntax. However, the Chrome Store rejects
   // manifests with JavaScript comments in them! So here we use the JSON5 library, rather than JSON
@@ -101,11 +112,11 @@ async function checkForCommonBuildIssues() {
 }
 
 // Verify all files referenced in the manifest are present in dist.
-async function checkFilesFromManifestArePresent(manifest) {
+async function checkFilesFromManifestArePresent(manifest, buildDir = "dist/vimium") {
   const missing = [];
 
   for (const file of getPathsFromManifest(manifest)) {
-    const exists = await fs.exists(path.join("dist/vimium", file));
+    const exists = await fs.exists(path.join(buildDir, file));
     if (!exists) {
       missing.push(file);
     }
@@ -169,33 +180,35 @@ function getPathsFromManifest(manifest) {
   return Array.from(new Set(files)).sort();
 }
 
+const buildExcludeList = [
+  "*.md",
+  ".*",
+  "CREDITS",
+  "MIT-LICENSE.txt",
+  "build_scripts",
+  "dist",
+  "make.js",
+  "deno.json",
+  "deno.lock",
+  // These reload scripts are used for development only and shouldn't appear in the build.
+  "reload.html",
+  "reload.js",
+  "test_harnesses",
+  "tests",
+];
+
+function rsyncBuildArgs(destDir) {
+  return ["-r", ".", destDir].concat(...buildExcludeList.map((item) => ["--exclude", item]));
+}
+
 // Builds a zip file for submission to the Chrome and Firefox stores. The output is in dist/.
 async function buildStorePackage() {
   await checkForCommonBuildIssues();
 
-  const excludeList = [
-    "*.md",
-    ".*",
-    "CREDITS",
-    "MIT-LICENSE.txt",
-    "build_scripts",
-    "dist",
-    "make.js",
-    "deno.json",
-    "deno.lock",
-    // These reload scripts are used for development only and shouldn't appear in the build.
-    "reload.html",
-    "reload.js",
-    "test_harnesses",
-    "tests",
-  ];
-
   const manifest = await parseManifestFile();
   const chromeManifest = createChromeManifest(manifest);
   const firefoxManifest = createFirefoxManifest(manifest);
-  const rsyncOptions = ["-r", ".", "dist/vimium"].concat(
-    ...excludeList.map((item) => ["--exclude", item]),
-  );
+  const rsyncOptions = rsyncBuildArgs("dist/vimium");
   const version = manifest["version"];
   const writeDistManifest = async (manifest) => {
     await Deno.writeTextFile("dist/vimium/manifest.json", JSON.stringify(manifest, null, 2));
@@ -244,6 +257,50 @@ async function buildStorePackage() {
     "-c",
     `${zipCommand} ../chrome-canary/vimium-canary-${version}.zip .`,
   ]);
+}
+
+async function buildSafariProject(bundleId) {
+  await checkForCommonBuildIssues();
+
+  // not "vimium", because macos is case-insensitive and the xcode project goes to "Vimium"
+  const extensionDir = "dist/safari/extension";
+  const manifest = createSafariManifest(await parseManifestFile());
+
+  await shell("rm", ["-rf", "dist/safari"]);
+  await shell("mkdir", ["-p", extensionDir]);
+  await shell("rsync", rsyncBuildArgs(extensionDir));
+  await Deno.writeTextFile(
+    path.join(extensionDir, "manifest.json"),
+    JSON.stringify(manifest, null, 2),
+  );
+  await checkFilesFromManifestArePresent(manifest, extensionDir);
+
+  await shell("xcrun", [
+    "safari-web-extension-converter",
+    extensionDir,
+    "--project-location",
+    "dist/safari",
+    "--app-name",
+    "Vimium",
+    "--bundle-identifier",
+    bundleId,
+    "--macos-only",
+    "--copy-resources",
+    "--no-open",
+    "--no-prompt",
+    "--force",
+  ]);
+
+  // the converter changes the app bundle id to "...Vimium", then xcode fails, so we set it back
+  const convertedId = bundleId.replace(/[^.]+$/, "Vimium");
+  if (convertedId != bundleId) {
+    for await (const entry of fs.expandGlob("dist/safari/Vimium/Vimium.xcodeproj/project.*")) {
+      if (entry.isFile) {
+        const text = await Deno.readTextFile(entry.path);
+        await Deno.writeTextFile(entry.path, text.replaceAll(`"${convertedId}"`, `"${bundleId}"`));
+      }
+    }
+  }
 }
 
 async function runUnitTests() {
@@ -502,6 +559,14 @@ drake.desc(
 );
 drake.task("run-firefox-dev", [], async () => {
   await firefoxDev.run(projectPath);
+});
+
+drake.desc(
+  "Builds Vimium for Safari and generates an Xcode project for it in dist/safari. Requires macOS " +
+    "and Xcode. Usage: [bundle_id=<id>]",
+);
+drake.task("package-safari", [], async () => {
+  await buildSafariProject(drake.env("bundle_id") ?? "com.example.vimium");
 });
 
 drake.desc("Enable the git hooks in .githooks, e.g. the pre-push hook which runs `check`");

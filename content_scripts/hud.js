@@ -196,12 +196,22 @@ const HUD = {
   // * events.
   // * the HUD shouldn't be active for this frame while any of the copy/paste commands are running.
   async copyToClipboard(text) {
+    // in safari only the frame which got the key press can use the clipboard
+    if (Utils.isSafari()) {
+      await navigator.clipboard.writeText(text.replace(/\xa0/g, " "));
+      return;
+    }
     await DomUtils.documentComplete();
     await this.init();
     this.hudUI.postMessage({ name: "copyToClipboard", data: text });
   },
 
   async pasteFromClipboard(pasteListener) {
+    if (Utils.isSafari()) {
+      const value = await navigator.clipboard.readText();
+      pasteListener(value.replace(/\xa0/g, " "));
+      return;
+    }
     this.pasteListener = pasteListener;
     await DomUtils.documentComplete();
     await this.init();
