@@ -293,7 +293,7 @@ class VisualMode extends KeyHandlerMode {
       commandHandler: this.commandHandler.bind(this),
     }));
 
-    // If there was a range selection when the user lanuched visual mode, then we retain the
+    // If there was a range selection when the user launched visual mode, then we retain the
     // selection on exit.
     this.shouldRetainSelectionOnExit = this.options.userLaunchedMode &&
       (this.selection.type === "Range");
@@ -409,7 +409,7 @@ class VisualMode extends KeyHandlerMode {
       }
     }
 
-    // The find was successfull. If we're in caret mode, then we should now have a selection, so we
+    // The find was successful. If we're in caret mode, then we should now have a selection, so we
     // can drop back into visual mode.
     if ((this.name === "caret") && (this.selection.toString().length > 0)) {
       const mode = new VisualMode();

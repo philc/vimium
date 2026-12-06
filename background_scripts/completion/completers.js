@@ -26,7 +26,7 @@ export class Suggestion {
   queryTerms;
   description;
   url;
-  // A shortened URL (URI-decoded, protocol removed) suitable for dispaly purposes.
+  // A shortened URL (URI-decoded, protocol removed) suitable for display purposes.
   shortUrl;
   title = "";
   // A computed relevancy value.
@@ -179,7 +179,7 @@ export class Suggestion {
     }
   }
 
-  // Wraps each occurence of the query terms in the given string in a <span>.
+  // Wraps each occurrence of the query terms in the given string in a <span>.
   highlightQueryTerms(string) {
     if (!this.highlightTerms) {
       return string;
