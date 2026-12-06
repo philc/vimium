@@ -27,7 +27,7 @@
 let count = 0;
 
 class Mode {
-  // This is a function rather than a constructor, becausae often subclasses need to reference
+  // This is a function rather than a constructor, because often subclasses need to reference
   // `this` when setting up the options argument. `this` can't be referenced in subclasses prior to
   // calling their superclass constructor.
   init(options) {
@@ -174,7 +174,7 @@ class Mode {
     }
 
     // if @options.suppressTrailingKeyEvents is set, then -- on exit -- we suppress all key events
-    // until a subsquent (non-repeat) keydown or keypress. In particular, the intention is to catch
+    // until a subsequent (non-repeat) keydown or keypress. In particular, the intention is to catch
     // keyup events for keys which we have handled, but which otherwise might trigger page actions
     // (if the page is listening for keyup events).
     if (this.options.suppressTrailingKeyEvents) {

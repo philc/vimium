@@ -309,7 +309,7 @@ const HintCoordinator = {
   // process proceeds in lock step in every frame, and this.linkHintsMode is in the same state in
   // every frame.
   activateMode({ frameId, frameIdToHintDescriptors, modeIndex, originatingFrameId }) {
-    // We do not receive the frame's own hint descritors back from the background page. Instead, we
+    // We do not receive the frame's own hint descriptors back from the background page. Instead, we
     // merge them with the hint descriptors from other frames here. Note that
     // this.localHintDescriptors can be null if "getHintDescriptors" failed in this frame when it
     // was last called, or if this frame didn't exist at the time that hints were requested.
@@ -1406,7 +1406,7 @@ const LocalHints = {
     }
 
     // If the span is clickable but wraps something else that is clickable, we want to instead favor
-    // showing hints for descendants which are clickable. Flag the span as a possible false postive.
+    // showing hints for descendants which are clickable. Flag the span as a possible false positive.
     if (tagName == "span") {
       possibleFalsePositive = true;
     }
