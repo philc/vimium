@@ -649,6 +649,33 @@ context("Input focus", () => {
   });
 });
 
+context("Input focus with ARIA text inputs", () => {
+  setup(() => {
+    initializeModeState();
+    document.getElementById("test-div").innerHTML = `\
+<div id='first' role='textbox' tabindex='0'>a</div>\
+<div id='second' role='searchbox' tabindex='0'>b</div>\
+<span id='third' contenteditable='plaintext-only'>c</span>`;
+  });
+
+  teardown(() => document.getElementById("test-div").innerHTML = "");
+
+  should("focus an element with a textbox role", () => {
+    NormalModeCommands.focusInput(1);
+    assert.equal("first", document.activeElement.id);
+  });
+
+  should("focus an element with a searchbox role", () => {
+    NormalModeCommands.focusInput(2);
+    assert.equal("second", document.activeElement.id);
+  });
+
+  should("focus a plaintext-only contentEditable element", () => {
+    NormalModeCommands.focusInput(3);
+    assert.equal("third", document.activeElement.id);
+  });
+});
+
 // TODO: these find prev/next link tests could be refactored into unit tests which invoke a function
 // which has a tighter contract than goNext(), since they test minor aspects of goNext()'s link
 // matching behavior, and we don't need to construct external state many times over just to test
@@ -982,7 +1009,11 @@ context("Triggering insert mode", () => {
 <input style='display:none;' id='second'/> \
 <input type='password' id='third' value='some value'/> \
 <p id='fourth' contenteditable='true'/> \
-<p id='fifth'/>`;
+<p id='fifth'/> \
+<span id='sixth' role='textbox' tabindex='0'/> \
+<span id='seventh' role='searchbox' tabindex='0'/> \
+<span id='eighth' role='textbox' aria-readonly='true' tabindex='0'/> \
+<span id='ninth' contenteditable='plaintext-only'/>`;
     document.getElementById("test-div").innerHTML = testContent;
   });
 
@@ -1015,6 +1046,30 @@ context("Triggering insert mode", () => {
     assert.isFalse(InsertMode.permanentInstance.isActive());
     document.getElementById("fifth").focus();
     assert.isFalse(InsertMode.permanentInstance.isActive());
+  });
+
+  should("trigger insert mode on focus of an element with a textbox role", () => {
+    assert.isFalse(InsertMode.permanentInstance.isActive());
+    document.getElementById("sixth").focus();
+    assert.isTrue(InsertMode.permanentInstance.isActive());
+  });
+
+  should("trigger insert mode on focus of an element with a searchbox role", () => {
+    assert.isFalse(InsertMode.permanentInstance.isActive());
+    document.getElementById("seventh").focus();
+    assert.isTrue(InsertMode.permanentInstance.isActive());
+  });
+
+  should("not trigger insert mode on a readonly textbox", () => {
+    assert.isFalse(InsertMode.permanentInstance.isActive());
+    document.getElementById("eighth").focus();
+    assert.isFalse(InsertMode.permanentInstance.isActive());
+  });
+
+  should("trigger insert mode on focus of a plaintext-only contentEditable element", () => {
+    assert.isFalse(InsertMode.permanentInstance.isActive());
+    document.getElementById("ninth").focus();
+    assert.isTrue(InsertMode.permanentInstance.isActive());
   });
 });
 
