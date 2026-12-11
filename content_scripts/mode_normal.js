@@ -400,12 +400,18 @@ const NormalModeCommands = {
 // The corresponding XPath for such elements.
 const textInputXPath = (function () {
   const textInputTypes = ["text", "search", "email", "url", "number", "password", "date", "tel"];
+  const lower = (attribute) =>
+    `translate(@${attribute}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')`;
   const inputElements = [
     "input[" +
     "(" + textInputTypes.map((type) => '@type="' + type + '"').join(" or ") + "or not(@type))" +
     " and not(@disabled or @readonly)]",
     "textarea",
-    "*[@contenteditable='' or translate(@contenteditable, 'TRUE', 'true')='true']",
+    // contenteditable may be "", "true", or "plaintext-only".
+    `*[@contenteditable and (${lower("contenteditable")} = '' or ` +
+    `${lower("contenteditable")} = 'true' or ${lower("contenteditable")} = 'plaintext-only')]`,
+    // Custom text inputs, e.g. editors implemented as <div role="textbox">. See #4815.
+    `*[${lower("role")} = 'textbox' or ${lower("role")} = 'searchbox']`,
   ];
   if (typeof DomUtils !== "undefined" && DomUtils !== null) {
     return DomUtils.makeXPath(inputElements);
